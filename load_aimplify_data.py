@@ -17,6 +17,7 @@ filled from the workbook. When the workbook has no rows for families, submission
 defaults defined in this file are used (same five platform families as the original seed).
 """
 import copy
+import io
 import json
 import os
 import re
@@ -26,8 +27,22 @@ from pathlib import Path
 
 import mongo_env  # noqa: F401 — loads backend/.env
 
+import openpyxl
 import pandas as pd
 from pymongo import MongoClient
+
+RED_REPLACEMENT = "Details being gathered"
+RED_RGB_VALUES = frozenset({"FFFF0000", "FF0000"})
+
+SHAREPOINT_HOST = "https://infovisioninc-my.sharepoint.com"
+SHAREPOINT_USER = "abhilash_vantaram_infovision_com"
+SHAREPOINT_FOLDER = (
+    "/personal/abhilash_vantaram_infovision_com"
+    "/Documents/Delivery/R&D/Content/Videos/AIMPLIFY Demo Videos"
+)
+
+IMAGE_EXTENSIONS = frozenset({".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"})
+VIDEO_EXTENSIONS = frozenset({".mp4", ".webm", ".ogg", ".mov"})
 
 
 MONGODB_URI = os.getenv("MONGODB_URI", "mongodb://localhost:27017")
@@ -56,17 +71,21 @@ DEFAULT_FAMILIES = [
         "tagline": "Data & Context Platform",
         "color": "#0EA5E9",
         "bg": "#F0F9FF",
-        "longDesc": "Atlas is the data foundation for AI readiness and trusted enterprise context.",
+        "longDesc": "Atlas is the data foundation that gives every other platform family credibility. It provides AI readiness assessments, semantic context layers, master data management, and migration capabilities. Without clean, contextualized data, Relay agents hallucinate and Sentinel governance has nothing to govern.",
         "solutions": [
             "Foundation Sprint — 4-week data readiness assessment and remediation",
             "AI Ready Data Estate — Semantic layer and retrieval infrastructure",
+            "Master Data & Domain Context — Identity resolution and shared vocabulary",
+            "Migration Factory — Automated data pipeline modernization"
+
         ],
         "useCases": [
-            "Data scattered across systems blocks RAG quality",
-            "Enterprise needs AI-ready warehouse modernization",
+            "Enterprise needs to make existing data warehouses AI-ready",
+            "Customer wants RAG but data is scattered across 15 systems",
+            "Data quality issues are blocking AI pilot expansion"
         ],
-        "dependsOn": ["Sentinel for governance and compliance"],
-        "enables": ["Relay agents with grounded context"],
+        "dependsOn": ["Sentinel for data governance and compliance guardrails"],
+        "enables": ["Relay agents with grounded, accurate enterprise context", "Forge pipelines with trusted test data"],
     },
     {
         "key": "forge",
@@ -74,17 +93,20 @@ DEFAULT_FAMILIES = [
         "tagline": "AI-Native Engineering Platform",
         "color": "#F59E0B",
         "bg": "#FFFBEB",
-        "longDesc": "Forge accelerates software delivery with measurable AI-assisted engineering outcomes.",
+        "longDesc": "Forge is how InfoVision builds — and how it helps customers build faster. It covers the AI-assisted SDLC with measurable productivity benchmarks, modernization factories, quality engineering intelligence, and release acceleration. Every Forge asset has a before/after metric attached.",
         "solutions": [
             "Engineering Productivity Office — Prompt libraries and velocity benchmarks",
             "QE Intelligence — AI testing and eval harness",
+            "Release Acceleration — CI/CD integration, automated review, deployment pipelines",
+            "Modernization Factory — Code migration agents, legacy analysis, transformation"
         ],
         "useCases": [
-            "Measure AI impact on development productivity",
-            "Modernize legacy monoliths with AI support",
+            "CIO wants to measure AI impact on engineering productivity",
+            "Legacy Java monolith needs modernization to microservices",
+            "QA team needs to test LLM-powered features systematically"
         ],
-        "dependsOn": ["Sentinel guardrails"],
-        "enables": ["Faster delivery of Relay and Atlas initiatives"],
+        "dependsOn": ["Sentinel guardrails for secure code generation", "Nexus patterns for multi-agent CI/CD pipelines"],
+        "enables": ["Faster delivery of Relay agents and Atlas pipelines", "Measurable productivity story for sales conversations"],
     },
     {
         "key": "relay",
@@ -92,17 +114,21 @@ DEFAULT_FAMILIES = [
         "tagline": "Workflow & Agent Platform",
         "color": "#8B5CF6",
         "bg": "#F5F3FF",
-        "longDesc": "Relay delivers KPI-driven business agents with short time to value.",
+        "longDesc": "Relay delivers business-facing agentic AI with short time to value. Every Relay solution targets one sponsor, one KPI, and a contained scope that can show ROI in weeks, not quarters. It's the platform family most likely to be the first purchase — customer care, document intelligence, IT ops, knowledge operations.",
         "solutions": [
             "Customer Care Studio — Contact center assist and disposition AI",
             "Document Intelligence — OCR + LLM extraction",
+            "Service & Order Operations AI — IT ops automation, runbook execution, incident triage",
+            "Enterprise Knowledge Assistant — Semantic search across Confluence, SharePoint, Slack"
+
         ],
         "useCases": [
-            "Reduce support handle time with agent assist",
-            "Extract insights from large document corpora",
+            "Telecom company wants to reduce average handle time by 20%",
+            "Insurance firm needs to extract clauses from 50K contracts",
+            "IT team spends 40% of time on repetitive runbook execution"
         ],
-        "dependsOn": ["Atlas", "Sentinel", "Nexus"],
-        "enables": ["Recurring managed operations engagements"],
+        "dependsOn": ["Atlas for grounded retrieval context", "Sentinel for production guardrails and audit logging", "Nexus for multi-agent orchestration patterns"],
+        "enables": ["Recurring managed ops engagements via Sentinel"," Data improvement feedback loops back to Atlas"],
     },
     {
         "key": "sentinel",
@@ -110,17 +136,19 @@ DEFAULT_FAMILIES = [
         "tagline": "Governed Runtime & Managed AI Ops",
         "color": "#EF4444",
         "bg": "#FEF2F2",
-        "longDesc": "Sentinel provides governance, security, observability, and managed AI operations.",
+        "longDesc": "Sentinel is what turns a pilot into a longer relationship. It provides governance, security guardrails, observability, cost tracking, evaluation harnesses, and managed AI operations. It's the least glamorous family but the most important for recurring revenue — every production deployment needs Sentinel.",
         "solutions": [
             "Governance Office — Security guardrails and compliance middleware",
             "Cost & Reliability Control — Drift and token observability",
+            "AI Run Office — Runtime console, approval workflows, incident playbooks",
+            "Model & Agent Operations — Evaluation scheduling, A/B testing, model lifecycle",
+
         ],
         "useCases": [
-            "Need production-grade guardrails before launch",
-            "Need managed operations for enterprise AI systems",
+            "CISO needs prompt injection defense before approving production deployment","CFO wants visibility into LLM costs across 12 agents, CIO needs a managed operations team for production AI systems",
         ],
-        "dependsOn": ["None"],
-        "enables": ["Production readiness for every deployment"],
+        "dependsOn": ["None — Sentinel is the foundation other families depend on"],
+        "enables": ["Production readiness for every Relay and Forge deployment", "Recurring managed services revenue stream"],
     },
     {
         "key": "nexus",
@@ -128,17 +156,20 @@ DEFAULT_FAMILIES = [
         "tagline": "Shared Platform Infrastructure",
         "color": "#6B7280",
         "bg": "#F9FAFB",
-        "longDesc": "Nexus contains cross-cutting infrastructure and multi-agent patterns used by all families.",
+        "longDesc": "Nexus holds the cross-cutting architecture patterns that all four platform families depend on. Multi-agent orchestration, shared state management, handoff protocols, and common infrastructure templates. These are the building blocks that don't belong to one family but are used by all.",
         "solutions": [
             "Multi-Agent Orchestration — Supervisor and swarm patterns",
             "Shared State Management — Redis-based memory patterns",
+            "Common Infrastructure — Terraform modules, Docker templates, CI/CD patterns",
+
         ],
         "useCases": [
-            "Coordinate multiple agents in one workflow",
-            "Standardize infra templates across teams",
+            "Multiple Relay agents need to coordinate on a complex workflow",
+            "Forge CI pipeline needs to orchestrate code analysis + testing + migration agents",
+            "Sentinel evaluation harness needs to run multi-agent test scenarios",
         ],
-        "dependsOn": ["Sentinel"],
-        "enables": ["Complex enterprise agentic systems"],
+        "dependsOn": ["Sentinel for security across all orchestrated agents"],
+        "enables": ["Complex multi-agent solutions across all families"],
     },
 ]
 
@@ -185,6 +216,34 @@ DEFAULT_ACTIVITY = [
     {"who": "Pratyoosh", "action": "submitted", "what": "DB Health check", "time": "4h ago", "color": "#8B5CF6"},
     {"who": "Venkat", "action": "submitted", "what": "ML Model Training", "time": "4h ago", "color": "#8B5CF6"},
 ]
+
+
+def _is_red_font(cell) -> bool:
+    """Return True if the cell's font colour is red (FFFF0000)."""
+    if cell.font and cell.font.color and cell.font.color.type == "rgb" and cell.font.color.rgb:
+        return str(cell.font.color.rgb).upper() in RED_RGB_VALUES
+    return False
+
+
+def replace_red_text(path: Path) -> bytes:
+    """Open *path* with openpyxl, replace every red-font cell value with
+    RED_REPLACEMENT, and return the modified workbook as an in-memory bytes
+    buffer suitable for ``pd.read_excel``.
+    """
+    wb = openpyxl.load_workbook(path)
+    count = 0
+    for ws in wb.worksheets:
+        for row in ws.iter_rows(min_row=2, max_row=ws.max_row,
+                                min_col=1, max_col=ws.max_column):
+            for cell in row:
+                if cell.value is not None and _is_red_font(cell):
+                    cell.value = RED_REPLACEMENT
+                    count += 1
+    print(f"Replaced {count} red-text cell(s) with '{RED_REPLACEMENT}'.")
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return buf
 
 
 def with_timestamps(items):
@@ -347,6 +406,39 @@ def _int_or_zero(v) -> int:
         return 0
 
 
+def _build_sharepoint_urls(filename: str) -> dict:
+    """Build SharePoint streaming and embed URLs for a media file."""
+    from urllib.parse import quote
+    file_path = f"{SHAREPOINT_FOLDER}/{filename}"
+    encoded_id = quote(file_path, safe="")
+    base = f"{SHAREPOINT_HOST}/personal/{SHAREPOINT_USER}/_layouts/15"
+    return {
+        "embedUrl": f"{base}/embed.aspx?id={encoded_id}",
+        "streamUrl": f"{base}/stream.aspx?id={encoded_id}",
+    }
+
+
+def _media_info(v) -> dict:
+    """Return media metadata for the Video File column value."""
+    s = _cell_str(v)
+    if not s or s == RED_REPLACEMENT:
+        return {"mediaFile": "", "mediaUrl": "", "streamUrl": "", "mediaType": "none"}
+    ext = Path(s).suffix.lower()
+    if ext in VIDEO_EXTENSIONS:
+        media_type = "video"
+    elif ext in IMAGE_EXTENSIONS:
+        media_type = "image"
+    else:
+        return {"mediaFile": s, "mediaUrl": "", "streamUrl": "", "mediaType": "none"}
+    urls = _build_sharepoint_urls(s)
+    return {
+        "mediaFile": s,
+        "mediaUrl": urls["embedUrl"],
+        "streamUrl": urls["streamUrl"],
+        "mediaType": media_type,
+    }
+
+
 def _is_instruction_asset_id(v) -> bool:
     if _is_na(v):
         return True
@@ -415,6 +507,7 @@ def dataframe_to_asset_docs(df: pd.DataFrame) -> list[dict]:
             "stats": stats,
             "changelog": [],
             "tags": _split_cell_list(row.get("Asset Tags")),
+            **_media_info(row.get("Video File")),
         }
         docs.append(doc)
     return docs
@@ -443,7 +536,8 @@ def load_workbook(path: Path) -> dict[str, list[dict]]:
     if not path.is_file():
         raise FileNotFoundError(f"Excel file not found: {path}")
 
-    sheets = pd.read_excel(path, sheet_name=None, engine="openpyxl")
+    preprocessed = replace_red_text(path)
+    sheets = pd.read_excel(preprocessed, sheet_name=None, engine="openpyxl")
     lower_map = {str(name).strip().lower(): name for name in sheets}
 
     loaded: dict[str, list[dict]] = {c: [] for c in COLLECTION_SHEETS}

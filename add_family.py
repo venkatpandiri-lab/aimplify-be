@@ -5,7 +5,7 @@ from pymongo import MongoClient
 import os
 
 
-MONGODB_URI = os.getenv("MONGODB_URI", "mongodb://localhost:27017")
+MONGODB_URI = os.getenv("MONGODB_URI", "mongodb+srv://venkatpandiri_db_user:AmnBwgehdoZkZnL0@cluster0.drmg5bk.mongodb.net/?appName=Cluster0")
 MONGODB_DB = os.getenv("MONGODB_DB", "aimplify")
 
 
@@ -65,7 +65,7 @@ submissions = [
     {
         "id": "SUB-041",
         "name": "Slack Workflow Automator",
-        "submitter": "Arjun Mehta",
+        "submitter": "Abhilash Vantaram",
         "submitterInit": "AM",
         "date": "Apr 12",
         "family": "relay",
@@ -78,13 +78,31 @@ submissions = [
         ],
         "govReviewer": None,
         "govNotes": "",
+    },
+    {
+        "id": "SUB-041",
+        "name": "AI Workflow Automator",
+        "submitter": "Pratyoosh Patel",
+        "submitterInit": "AM",
+        "date": "Apr 20",
+        "family": "relay",
+        "desc": "AI agent automating data workflows.",
+        "status": "ai-review",
+        "aiScore": 72,
+        "aiFindings": [
+            {"category": "Security", "status": "fail", "detail": "No input sanitization"},
+            {"category": "Docs", "status": "pass", "detail": "README present"},
+        ],
+        "govReviewer": None,
+        "govNotes": "",
     }
 ]
 
-
 activity = [
-    {"who": "Suresh P.", "action": "promoted IT Ops Agent to", "what": "Validated", "time": "2h ago", "color": "#22C55E"},
-    {"who": "Lisa Chen", "action": "submitted", "what": "PDF Contract Analyzer", "time": "4h ago", "color": "#8B5CF6"},
+    {"who": "Manik", "action": "promoted IT Ops Agent to", "what": "Validated", "time": "2h ago", "color": "#22C55E"},
+    {"who": "Abhilash", "action": "submitted", "what": "PDF Contract Analyzer", "time": "4h ago", "color": "#8B5CF6"},
+    {"who": "Pratyoosh", "action": "submitted", "what": "DB Health check", "time": "4h ago", "color": "#8B5CF6"},
+    {"who": "Venkat", "action": "submitted", "what": "ML Model Training", "time": "4h ago", "color": "#8B5CF6"},
 ]
 
 
@@ -102,7 +120,7 @@ def main():
     # db.submissions.delete_many({})
     # db.activity.delete_many({})
 
-    #db.families.insert_many(with_timestamps(families))
+    db.families.insert_many(with_timestamps(families))
     db.assets.insert_many(with_timestamps(assets))
     db.submissions.insert_many(with_timestamps(submissions))
     db.activity.insert_many(with_timestamps(activity))
